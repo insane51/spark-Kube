@@ -32,7 +32,7 @@ public class SparkProxyService {
         logger.info("Method: {}", request.getMethod());
         logger.info("Headers: {}", getHeadersAsString(request));
 
-        String proxyPrefix = "/spark/" + applicationId;
+        String proxyPrefix = "/yarn/" + applicationId;
         logger.info("Proxy prefix: {}", proxyPrefix);
 
         // 1️⃣ Resolve target Spark driver pod IP
