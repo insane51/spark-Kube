@@ -1,0 +1,79 @@
+package com.datakube.service.controller;
+
+
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.client.RestTemplate;
+
+import java.util.Collections;
+
+@RestController
+@RequestMapping("/proxy")
+public class ProxyStaticController {
+
+    private final RestTemplate restTemplate = new RestTemplate();
+
+    @GetMapping("/**")
+    public ResponseEntity<byte[]> proxySparkStatic(HttpServletRequest request) {
+        System.out.println("=== [Proxy Static Request] ===");
+
+        // 1️⃣ Get Referer header
+        String referer = request.getHeader("Referer");
+        System.out.println("Referer: " + referer);
+
+        if (referer == null || !referer.contains("/spark/")) {
+            return ResponseEntity.badRequest().body("Missing or invalid Referer header".getBytes());
+        }
+
+        // 2️⃣ Extract Pod IP from Referer
+        String podIp;
+        try {
+            String[] parts = referer.split("/spark/");
+            podIp = parts[1].split("/")[0];
+            System.out.println("Extracted Pod IP: " + podIp);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body("Unable to extract Pod IP".getBytes());
+        }
+
+        //for local
+        podIp = "127.0.0.1";
+
+        // 3️⃣ Build target URL using Pod IP + request path
+        String requestUri = request.getRequestURI();
+        // Example: /proxy/spark-459e984dc9f842539e24cdbe790ca953/static/bootstrap.min.css
+        String path = requestUri.replaceFirst("^/proxy", "");
+        String targetUrl = "http://" + podIp + ":4040" + path;
+
+        if (request.getQueryString() != null) {
+            targetUrl += "?" + request.getQueryString();
+        }
+        System.out.println("Forwarding to target: " + targetUrl);
+
+        // 4️⃣ Forward headers
+        HttpHeaders headers = new HttpHeaders();
+        Collections.list(request.getHeaderNames()).forEach(h -> {
+            headers.add(h, request.getHeader(h));
+            System.out.println("Header: " + h + " = " + request.getHeader(h));
+        });
+
+        HttpEntity<Void> entity = new HttpEntity<>(headers);
+
+        // 5️⃣ Proxy the request
+        try {
+            ResponseEntity<byte[]> response =
+                    restTemplate.exchange(targetUrl, HttpMethod.GET, entity, byte[].class);
+            System.out.println("Response status: " + response.getStatusCode());
+            return ResponseEntity.status(response.getStatusCode())
+                    .headers(response.getHeaders())
+                    .body(response.getBody());
+        } catch (Exception e) {
+            System.out.println("Proxy error: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(("Proxy error: " + e.getMessage()).getBytes());
+        }
+    }
+
+}
