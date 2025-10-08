@@ -13,10 +13,4 @@ public class TestController {
     public String testServer(){
         return "server Running successfully!!!";
     }
-
-
-    @PostMapping("/html")
-    public String testUrlRewritter(){
-        return Util.rewriteInternalUrls(Util.SPARK_UI_JOBS_PAGE,"/gateway/default/spark/application_000001");
-    }
 }
