@@ -17,6 +17,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.zip.GZIPInputStream;
+import java.util.zip.GZIPOutputStream;
 
 @Service
 public class SparkProxyService {
@@ -124,46 +125,74 @@ public class SparkProxyService {
             String rewritten = Util.rewriteSparkUIRootPaths(rewritten1, proxyPrefix);
             byte[] rewrittenBytes = rewritten.getBytes(StandardCharsets.UTF_8);
 
+            byte[] compressedBytes;
+            try {
+                compressedBytes = gzipCompress(rewrittenBytes);
+            } catch (IOException e) {
+                logger.error("Failed to GZIP HTML response", e);
+                compressedBytes = rewrittenBytes; // fallback if compression fails
+            }
+
             // Fix headers
             upstreamHeaders.remove(HttpHeaders.CONTENT_LENGTH);
             upstreamHeaders.remove(HttpHeaders.CONTENT_ENCODING);
             upstreamHeaders.remove(HttpHeaders.TRANSFER_ENCODING);
-            upstreamHeaders.setContentLength(rewrittenBytes.length);
+
+            upstreamHeaders.set(HttpHeaders.CONTENT_ENCODING, "gzip");
+            upstreamHeaders.setContentLength(compressedBytes.length);
 
             logger.info("Rewritten HTML size: {} bytes", rewrittenBytes.length);
             logger.info("=== HTML PROXY REQUEST COMPLETED ===");
 
             return ResponseEntity.status(upstreamResponse.getStatusCode())
                     .headers(upstreamHeaders)
-                    .body(rewrittenBytes);
+                    .body(compressedBytes);
         }
         else {
             logger.info("Non-HTML content detected — returning raw bytes");
 
-            String fileName = path.isEmpty() ? "unknown" : path.substring(path.lastIndexOf('/') + 1);
-            int fetchedLength = responseBody.length;
-            int rewrittenLength = fetchedLength; // no rewriting
-            int diff = fetchedLength - rewrittenLength;
+            byte[] compressedBytes;
+            try {
+                compressedBytes = gzipCompress(responseBody);
+            } catch (IOException e) {
+                logger.error("Failed to GZIP non-HTML response", e);
+                compressedBytes = responseBody; // fallback if compression fails
+            }
 
             // Remove problematic headers
             upstreamHeaders.remove(HttpHeaders.CONTENT_LENGTH);
             upstreamHeaders.remove(HttpHeaders.CONTENT_ENCODING);
             upstreamHeaders.remove(HttpHeaders.TRANSFER_ENCODING);
-            upstreamHeaders.setContentLength(rewrittenLength);
 
-            // Log details
-            logger.info("Fetched non-HTML file: {}", fileName);
-            logger.info("Fetched length from source: {} bytes", fetchedLength);
-            logger.info("Delivered length to client: {} bytes", rewrittenLength);
-            logger.info("Diff (source - delivered): {} bytes", diff);
+            // Set new headers for GZIP
+            upstreamHeaders.set(HttpHeaders.CONTENT_ENCODING, "gzip");
+            upstreamHeaders.setContentLength(compressedBytes.length);
+
+
+            logger.info("Compressed non-HTML response: original={} bytes, compressed={} bytes",
+                    responseBody.length, compressedBytes.length);
+            logger.info("=== NON-HTML PROXY REQUEST COMPLETED ===");
+
             logger.info("=== NON-HTML PROXY REQUEST COMPLETED ===");
 
             return ResponseEntity.status(upstreamResponse.getStatusCode())
                     .headers(upstreamHeaders)
-                    .body(responseBody);
+                    .body(compressedBytes);
 
         }
 
+    }
+
+    private byte[] gzipCompress(byte[] data) throws IOException {
+        if (data == null || data.length == 0) {
+            return data;
+        }
+        try (ByteArrayOutputStream bos = new ByteArrayOutputStream();
+             GZIPOutputStream gzipOS = new GZIPOutputStream(bos)) {
+            gzipOS.write(data);
+            gzipOS.finish();
+            return bos.toByteArray();
+        }
     }
 
     private String getHeadersAsString(HttpServletRequest request) {
