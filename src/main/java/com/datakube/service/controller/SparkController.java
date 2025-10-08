@@ -1,5 +1,6 @@
 package com.datakube.service.controller;
 
+import com.datakube.service.model.SparkApplicationRequest;
 import com.datakube.service.service.SparkSubmitService;
 import io.kubernetes.client.openapi.ApiException;
 import io.kubernetes.client.util.Yaml;
@@ -23,12 +24,12 @@ public class SparkController {
 
 
     @PostMapping("/submit")
-    public ResponseEntity<?> submitSparkJob(@RequestBody List<Map<String, Object>> sparkAppYaml,
+    public ResponseEntity<?> submitSparkJob(@RequestBody SparkApplicationRequest sparkApplicationRequest,
                                             @RequestParam(defaultValue = "default") String namespace) {
         logger.info("===========request receive===========");
-        logger.info("body : {}",sparkAppYaml);
+        logger.info("body : {}",sparkApplicationRequest);
         try {
-            Object result = sparkSubmitService.deployK8sObjects(sparkAppYaml, namespace);
+            Object result = sparkSubmitService.deployK8sObjects(sparkApplicationRequest, namespace);
             return ResponseEntity.ok(result);
         } catch (ApiException e) {
             return ResponseEntity.status(e.getCode()).body(e.getResponseBody());

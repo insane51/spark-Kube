@@ -1,5 +1,7 @@
 package com.datakube.service.service;
 
+import com.datakube.service.builder.SparkYamlBuilder;
+import com.datakube.service.model.SparkApplicationRequest;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.kubernetes.client.openapi.ApiException;
 import io.kubernetes.client.openapi.apis.CoreV1Api;
@@ -17,9 +19,10 @@ import java.util.Map;
 public class SparkSubmitService {
     @Autowired
     private CustomObjectsApi customObjectsApi;
-
     @Autowired
     private CoreV1Api coreV1Api;
+    @Autowired
+    private SparkYamlBuilder sparkYamlBuilder;
 
     private final ObjectMapper mapper = new ObjectMapper();
 
@@ -38,22 +41,14 @@ public class SparkSubmitService {
     /**
      * Main orchestrator to deploy any Kubernetes objects
      */
-    public List<String> deployK8sObjects(List<Map<String, Object>> k8sObjects,String namespace) throws ApiException {
+    public List<String> deployK8sObjects(SparkApplicationRequest sparkApplicationRequest, String namespace) throws ApiException {
         namespace = SparkSubmitService.NAMESPACE;
         List<String> deployed = new ArrayList<>();
 
-        for (Map<String, Object> obj : k8sObjects) {
-            String kind = (String) obj.get("kind");
-            String apiVersion = (String) obj.get("apiVersion");
+        Map<String, Object> sparkAppYaml = sparkYamlBuilder.buildSparkDeployment(sparkApplicationRequest);
 
-            if ("SparkApplication".equals(kind) && "sparkoperator.k8s.io/v1beta2".equals(apiVersion)) {
-                deployed.add(addSparkApplication(obj));
-            } else if ("Service".equals(kind) && apiVersion.startsWith("v1")) {
-                deployed.add(addService(obj));
-            } else {
-                throw new IllegalArgumentException("Unsupported kind/apiVersion: " + kind + "/" + apiVersion);
-            }
-        }
+        deployed.add(addSparkApplication((Map<String, Object>)sparkAppYaml.get("sparkApplication")));
+        deployed.add(addService((Map<String, Object>)sparkAppYaml.get("driverService")));
 
         return deployed;
     }
@@ -137,8 +132,4 @@ public class SparkSubmitService {
                 deleteOptions
         );
     }
-
-
-
-
 }
