@@ -1,5 +1,7 @@
 package com.datakube.service.model;
 
+import com.datakube.service.entity.SparkApplication;
+import com.datakube.service.enums.Status;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.*;
 
@@ -48,5 +50,25 @@ public class SparkApplicationRequest {
     // Optional user-defined sparkConf overrides
     @JsonProperty("sparkConf")
     private Map<String, String> sparkConf;
+
+
+    public static SparkApplication fromRequest(SparkApplicationRequest req) {
+        return SparkApplication.builder()
+                .appName(req.getAppName())
+                .namespace(req.getNamespace())
+                .image(req.getImage())
+                .mainClass(req.getMainClass())
+                .mainJarPath(req.getMainJarPath())
+                .arguments(req.getArguments() != null ? req.getArguments().toString() : null)
+                .driverCores(req.getDriverCores())
+                .driverMemory(req.getDriverMemory())
+                .executorCores(req.getExecutorCores())
+                .executorMemory(req.getExecutorMemory())
+                .executorInstances(req.getExecutorInstances())
+                .sparkConf(req.getSparkConf() != null ? req.getSparkConf().toString() : null)
+                .logsPath("/mnt/spark-events/" + req.getAppName())
+                .status(Status.SUBMITTED)
+                .build();
+    }
 }
 

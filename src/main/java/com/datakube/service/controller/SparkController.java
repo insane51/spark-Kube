@@ -26,7 +26,7 @@ public class SparkController {
     @PostMapping("/submit")
     public ResponseEntity<?> submitSparkJob(@RequestBody SparkApplicationRequest sparkApplicationRequest,
                                             @RequestParam(defaultValue = "default") String namespace) {
-        logger.info("===========request receive===========");
+        logger.info("Received Spark job submission for app: {}", sparkApplicationRequest.getAppName());
         logger.info("body : {}",sparkApplicationRequest);
         try {
             Object result = sparkSubmitService.deployK8sObjects(sparkApplicationRequest, namespace);

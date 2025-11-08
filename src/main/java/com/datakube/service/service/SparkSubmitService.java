@@ -1,28 +1,38 @@
 package com.datakube.service.service;
 
 import com.datakube.service.builder.SparkYamlBuilder;
+import com.datakube.service.entity.SparkApplication;
 import com.datakube.service.model.SparkApplicationRequest;
+import com.datakube.service.repository.SparkApplicationRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.kubernetes.client.openapi.ApiException;
 import io.kubernetes.client.openapi.apis.CoreV1Api;
 import io.kubernetes.client.openapi.apis.CustomObjectsApi;
 import io.kubernetes.client.openapi.models.V1DeleteOptions;
 import io.kubernetes.client.openapi.models.V1Service;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 @Service
 public class SparkSubmitService {
+
+    private static Logger logger = LoggerFactory.getLogger(SparkSubmitService.class);
     @Autowired
     private CustomObjectsApi customObjectsApi;
     @Autowired
     private CoreV1Api coreV1Api;
     @Autowired
     private SparkYamlBuilder sparkYamlBuilder;
+
+    @Autowired
+    private SparkApplicationRepository sparkApplicationRepository;
 
     private final ObjectMapper mapper = new ObjectMapper();
 
@@ -41,6 +51,14 @@ public class SparkSubmitService {
     /**
      * Main orchestrator to deploy any Kubernetes objects
      */
+
+    public String submitNewApplication(SparkApplicationRequest sparkApplicationRequest, String namespace){
+        SparkApplication sparkApplication = SparkApplicationRequest.fromRequest(sparkApplicationRequest);
+        return null;
+
+
+    }
+
     public List<String> deployK8sObjects(SparkApplicationRequest sparkApplicationRequest, String namespace) throws ApiException {
         namespace = SparkSubmitService.NAMESPACE;
         List<String> deployed = new ArrayList<>();
@@ -66,6 +84,11 @@ public class SparkSubmitService {
                 sparkApp,                   // body
                 null, null, null
         );
+
+        logger.info("result1 : {}", result);
+
+
+
         return "SparkApplication: " + ((Map<?,?>)sparkApp.get("metadata")).get("name");
     }
 
