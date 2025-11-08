@@ -1,7 +1,7 @@
 package com.datakube.service.service;
 
 import com.datakube.service.config.ApplicationIdMap;
-import com.datakube.service.controller.SparkProxyController;
+import com.datakube.service.controller.YarnProxyController;
 import com.datakube.service.util.Util;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
@@ -20,8 +20,8 @@ import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
 @Service
-public class SparkProxyService {
-    private static final Logger logger = LoggerFactory.getLogger(SparkProxyController.class);
+public class YarnProxyService {
+    private static final Logger logger = LoggerFactory.getLogger(YarnProxyController.class);
     private static final String SPARK_UI_PORT = "4040";
     private final RestTemplate restTemplate = new RestTemplate();
 

@@ -1,6 +1,6 @@
 package com.datakube.service.controller;
 
-import com.datakube.service.service.SparkProxyService;
+import com.datakube.service.service.YarnProxyService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,10 +11,10 @@ import jakarta.servlet.http.HttpServletRequest;
 
 @RestController
 @RequestMapping("/yarn")
-public class SparkProxyController {
-    private static final Logger logger = LoggerFactory.getLogger(SparkProxyController.class);
+public class YarnProxyController {
+    private static final Logger logger = LoggerFactory.getLogger(YarnProxyController.class);
     @Autowired
-    private SparkProxyService sparkProxyService;
+    private YarnProxyService sparkProxyService;
 
     @GetMapping("/{applicationId}/**")
     public ResponseEntity<byte[]> proxyGet(
